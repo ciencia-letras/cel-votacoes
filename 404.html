@@ -3,38 +3,114 @@
 <style>
  body{margin:0;font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:#366c85;color:#fff;min-height:100vh;display:flex;flex-direction:column}
  header{padding:16px 20px;font:600 14px "Roboto Condensed",system-ui,sans-serif;letter-spacing:.1em;color:#ff922e;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.18)}
- main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:20px;gap:18px}
+ main{flex:1;display:flex;flex-direction:column;padding:20px;gap:22px}
+ main.so{justify-content:center}
+ #m{display:flex;flex-direction:column;gap:14px}
  .q{background:#fff;color:#000;border-top:4px solid #ff922e;padding:22px;font:600 22px/1.3 "Roboto Condensed",system-ui,sans-serif}
- button{border:0;border-radius:9999px;padding:20px;font:600 20px "Open Sans",system-ui,sans-serif;color:#fff;background:#ff922e;width:100%}
+ .q small{display:block;font:400 15px "Open Sans",system-ui,sans-serif;color:#4a5a62;margin-top:8px}
+ button{border:0;border-radius:9999px;padding:18px;font:600 19px "Open Sans",system-ui,sans-serif;color:#fff;background:#ff922e;width:100%}
  button.v{background:#4f6b3a}button.f{background:#8a3b2e}button.on{outline:5px solid #fff;outline-offset:2px}
- textarea{width:100%;box-sizing:border-box;border-radius:0;border:0;padding:14px;font:18px "Open Sans",system-ui,sans-serif;min-height:110px}
- .msg{text-align:center;color:#e3edf2;font-size:18px;line-height:1.4}
+ button.op{background:rgba(255,255,255,.14);text-align:left;padding:16px 20px 16px 54px;position:relative;border-radius:14px}
+ button.op::before{content:"";position:absolute;left:18px;top:50%;width:20px;height:20px;margin-top:-12px;border:2px solid #fff;border-radius:5px}
+ button.op.on{background:#ff922e;outline:0}button.op.on::before{background:#fff;box-shadow:inset 0 0 0 4px #ff922e}
+ button.op[disabled]{opacity:.45}
+ button.env{background:#fff;color:#366c85}button.env[disabled]{opacity:.5}
+ button.sec{background:transparent;color:#e3edf2;text-decoration:underline;padding:8px;font-weight:400;font-size:16px}
+ textarea,input[type=text]{width:100%;box-sizing:border-box;border-radius:0;border:0;padding:14px;font:18px "Open Sans",system-ui,sans-serif}
+ textarea{min-height:110px}
+ .msg{text-align:center;color:#e3edf2;font-size:18px;line-height:1.4;margin:0}
+ .pl{font:600 16px "Open Sans",system-ui,sans-serif;color:#fff;margin:4px 0 -6px}
+ .meus{display:flex;flex-wrap:wrap;gap:8px}.meus span{background:#fff;color:#366c85;border-radius:9999px;padding:6px 14px;font-weight:600}
+ #s{background:rgba(0,0,0,.16);border-left:4px solid #ff922e;padding:18px 20px;line-height:1.5;font-size:17px}
+ #s:empty{display:none}
+ #s .sl{font:600 13px "Roboto Condensed",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffc58f}
+ #s h2{font:600 23px/1.25 "Roboto Condensed",system-ui,sans-serif;margin:6px 0 10px;color:#fff}
+ .qn{font:600 15px "Roboto Condensed",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffc58f;margin-bottom:-4px}
+ #m.quiz button.v,#m.quiz button.f{padding:30px 18px;font-size:26px;border-radius:18px}
+ #s p{margin:0 0 10px}#s ul{margin:0 0 10px;padding-left:22px}#s li{margin:4px 0}
 </style></head>
-<body><header>Sessão · votações</header><main id="m"><p class="msg">À espera da próxima pergunta.<br>Deixe esta página aberta.</p></main>
+<body><header id="cab">Sessão · votações</header><main id="pg" class="so"><div id="m"><p class="msg">À espera da próxima pergunta.<br>Deixe esta página aberta.</p></div><section id="s"></section></main>
 <script>
  // Página estática: fala com a aplicação Apps Script por fetch SEM cookies (credentials:'omit').
  // Assim não falha em navegadores com várias contas Google (o Google reencaminha para /u/N e dá erro).
  const API='https://script.google.com/macros/s/AKfycbyKZ2KTvfX_2MKL3wfby3YCaS7l8JLWuR8YjXmGyscxhbrxpMnmGF2vznHXQgjpWZbThg/exec';
- // A sala vem do endereço: …/cel-votacoes/egas-moniz/m0/t1/ → «egas-moniz/m0/t1» (ou ?sala=…).
+ // A sala vem do endereço: …/cel-votacoes/m0-20261207-1600-k7/ (v7, código da sessão) ou …/egas-moniz/m0/t1/ (antes), ou ?sala=…
  const SALA=(new URLSearchParams(location.search).get('sala')||location.pathname.replace(/^\/cel-votacoes\/?/,'').replace(/index\.html$/,'')).toLowerCase().replace(/[^a-z0-9/_-]/g,'').replace(/\/+/g,'/').replace(/^\/|\/$/g,'');
+ // «m0-20261207-1600-k7» → «M0 · 07/12 16h00 · sala K7»
+ {const c=SALA.match(/^(m\d+)-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})-([a-z0-9]{2})$/);if(c){const h=document.getElementById('cab');h.style.textTransform='none';h.style.fontSize='16px';h.textContent=c[1].toUpperCase()+' · '+c[4]+'/'+c[3]+' '+c[5]+'h'+c[6]+' · sala '+c[7].toUpperCase()}}
  function pede(p){p.sala=SALA;const q=new URLSearchParams(Object.assign(p,{_:Date.now()}));return fetch(API+'?'+q,{credentials:'omit',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{if(d&&d.erro)throw new Error(d.erro);return d})}
 
  const ID=(()=>{try{let x=localStorage.getItem('pid');if(!x){x=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('pid',x)}return x}catch(e){return 'p'+Math.random().toString(36).slice(2)}})();
- let atual=null,votado=null;const m=document.getElementById('m');
+ let atual=null,votado=null,A=null,sumK=null;const m=document.getElementById('m'),sm=document.getElementById('s'),pg=document.getElementById('pg');
  function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
- function desenha(a){
-  if(!a||!a.aberta){m.innerHTML='<p class="msg">'+(votado?'Resposta registada.<br>':'')+'À espera da próxima pergunta.<br>Deixe esta página aberta.</p>';return}
-  let h=a.texto?'<div class="q">'+esc(a.texto)+'</div>':'';
+ function aviso(t,erro){let p=document.getElementById('av');if(!p){p=document.createElement('p');p.id='av';p.className='msg';m.appendChild(p)}p.textContent=t;p.style.color=erro?'#f2a28a':''}
+ function envia(r,ok){aviso('A enviar…');return pede({api:'votar',p:ID,id:A.id,r:r}).then(x=>{if(x&&x.ok){votado=A.id;ok(x)}else if(x&&x.motivo==='tres'){aviso('Já enviou três respostas.')}else if(x&&x.motivo==='max'){aviso('Escolha no máximo '+x.max+'.',1)}else aviso(x&&x.motivo==='fechada'?'A pergunta já fechou.':'Não ficou registado. Toque outra vez.',x&&x.motivo!=='fechada')}).catch(()=>aviso('Não ficou registado. Toque outra vez.',1))}
+
+ // várias escolhas: marca as que se aplicam; a exclusiva (ex.: «Não, nunca») desmarca as outras
+ function multi(a,ja){const ops=a.opcoes||[],ex=a.excl!=null?a.excl:-1,mx=+a.max||0;let sel=new Set(ja||[]);
+  m.insertAdjacentHTML('beforeend','<p class="msg" style="text-align:left;font-size:16px">'+(mx?'Pode escolher até '+mx+'.':'Marque todas as que se aplicam.')+'</p>'+ops.map((o,i)=>'<button class="op" data-i="'+i+'">'+esc(o)+'</button>').join('')+'<button class="env" id="env">Enviar</button>');
+  const pinta=()=>{m.querySelectorAll('button.op').forEach(b=>{b.classList.toggle('on',sel.has(+b.dataset.i));b.disabled=!!mx&&sel.size>=mx&&!sel.has(+b.dataset.i)});document.getElementById('env').disabled=!sel.size};
+  m.querySelectorAll('button.op').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(sel.has(i))sel.delete(i);else{if(i===ex)sel.clear();else sel.delete(ex);if(!mx||sel.size<mx)sel.add(i)}pinta()});
+  document.getElementById('env').onclick=()=>{const l=[...sel].sort((x,y)=>x-y).map(i=>ops[i]);envia(l.join('|'),()=>aviso('Resposta registada: '+l.join(', ')+'. Pode mudar e enviar outra vez.'))};pinta()}
+ // duelo: primeiro as duas que usou, depois a melhor das duas
+ function duelo(a,ja){const ops=a.opcoes||[];let duas=ja?ja.usadas.slice():[],melhor=ja?ja.vencedora:null,fase=ja?2:1;
+  const desenha=()=>{m.querySelectorAll('.du').forEach(e=>e.remove());const av=document.getElementById('av');let h;
+   if(fase===1){h='<p class="msg du" style="text-align:left;font-size:16px"><b>1 de 2.</b> Que duas usou? Toque em duas.</p>'+ops.map(o=>'<button class="op du" data-o="'+esc(o)+'"'+(duas.length>=2&&duas.indexOf(o)<0?' disabled':'')+'>'+esc(o)+'</button>').join('')+'<button class="env du" id="seg"'+(duas.length===2?'':' disabled')+'>Seguinte</button>'}
+   else h='<p class="msg du" style="text-align:left;font-size:16px"><b>2 de 2.</b> Qual foi melhor para esta tarefa?</p>'+duas.map(o=>'<button class="du'+(o===melhor?' on':'')+'" data-w="'+esc(o)+'">'+esc(o)+'</button>').join('')+'<button class="sec du" id="tro">Trocar as duas</button>';
+   if(av)av.insertAdjacentHTML('beforebegin',h);else m.insertAdjacentHTML('beforeend',h);
+   m.querySelectorAll('button.op').forEach(b=>{b.classList.toggle('on',duas.indexOf(b.dataset.o)>=0);b.onclick=()=>{const o=b.dataset.o,k=duas.indexOf(o);if(k>=0)duas.splice(k,1);else if(duas.length<2)duas.push(o);melhor=null;desenha()}});
+   const sg=document.getElementById('seg');if(sg)sg.onclick=()=>{if(duas.length===2){fase=2;desenha()}};
+   const tr=document.getElementById('tro');if(tr)tr.onclick=()=>{fase=1;desenha()};
+   m.querySelectorAll('button[data-w]').forEach(b=>b.onclick=()=>{const w=b.dataset.w,o=duas.slice().sort((x,y)=>ops.indexOf(x)-ops.indexOf(y));envia(o.join('|')+'>'+w,()=>{melhor=w;desenha();aviso('Resposta registada: usou '+o.join(' e ')+', melhor: '+w+'. Pode mudar.')})})};
+  desenha()}
+ // nuvem: palavras curtas, até três por pessoa; somam-se
+ function nuvem(a,ja){let meus=ja||[];
+  m.insertAdjacentHTML('beforeend','<input type="text" id="w" maxlength="30" placeholder="Uma a três palavras" autocomplete="off"><button class="env" id="env">Enviar</button><div class="meus" id="meus"></div>');
+  const w=document.getElementById('w'),pinta=()=>{document.getElementById('meus').innerHTML=meus.map(x=>'<span>'+esc(x)+'</span>').join('');const cheio=meus.length>=3;w.disabled=cheio;document.getElementById('env').disabled=cheio;w.placeholder=cheio?'Já enviou três respostas.':'Uma a três palavras'+(meus.length?' ('+meus.length+' de 3)':'')};
+  const vai=()=>{const r=w.value.trim().split(/\s+/).slice(0,3).join(' ');if(!r)return;envia(r,x=>{meus=x.r?x.r.split('|'):meus;w.value='';pinta();aviso(x.repetida?'Essa já tinha enviado.':meus.length<3?'Registada. Pode enviar mais '+(3-meus.length)+'.':'Registada. Obrigado.')})};
+  document.getElementById('env').onclick=vai;w.addEventListener('keydown',e=>{if(e.key==='Enter')vai()});pinta()}
+ // par: duas respostas curtas num só voto (ex.: que erro encontrou e como o corrigiu)
+ function par(a,ja){const lb=(a.opcoes&&a.opcoes.length>1)?a.opcoes:['Primeira resposta','Segunda resposta'];
+  m.insertAdjacentHTML('beforeend','<label class="pl" for="p0">'+esc(lb[0])+'</label><input type="text" id="p0" maxlength="120" autocomplete="off"><label class="pl" for="p1">'+esc(lb[1])+'</label><input type="text" id="p1" maxlength="120" autocomplete="off"><button class="env" id="env">Enviar</button>');
+  const p0=document.getElementById('p0'),p1=document.getElementById('p1');if(ja){p0.value=ja[0]||'';p1.value=ja[1]||''}
+  document.getElementById('env').onclick=()=>{const x=[p0.value.trim(),p1.value.trim()];if(!x[0]||!x[1]){aviso('Responda às duas.',1);return}envia(JSON.stringify(x),()=>aviso('Resposta registada. Pode mudar e enviar outra vez.'))}}
+ function parLe(r){try{const l=JSON.parse(r);return Array.isArray(l)?l:null}catch(e){return null}}
+ function dueloLe(r){const x=String(r||'').match(/^([^|>]+)\|([^|>]+)>([^|>]+)$/);return x?{usadas:[x[1],x[2]],vencedora:x[3]}:null}
+
+ function desenha(a,ja){A=a;
+  if(!a||!a.aberta){m.innerHTML='<p class="msg">'+(votado?'Resposta registada.<br>':'')+(sm.innerHTML?'Sem votação aberta agora.':'À espera da próxima pergunta.<br>Deixe esta página aberta.')+'</p>';pg.classList.toggle('so',!sm.innerHTML);return}
+  pg.classList.remove('so');
+  const qz=a.tipo==='vf'&&a.quiz?String(a.quiz).split('/'):null;m.classList.toggle('quiz',!!qz);
+  m.innerHTML=(qz?'<div class="qn">Pergunta '+esc(qz[0])+' de '+esc(qz[1])+'</div>':'')+(a.texto?'<div class="q">'+esc(a.texto)+(a.tipo==='nuvem'?'<small>Até três respostas curtas.</small>':'')+'</div>':'');
+  if(a.tipo==='multi'){const ops=a.opcoes||[];multi(a,ja?String(ja).split('|').map(x=>ops.indexOf(x)).filter(i=>i>=0):null);return}
+  if(a.tipo==='duelo'){duelo(a,ja?dueloLe(ja):null);return}
+  if(a.tipo==='nuvem'){nuvem(a,ja?String(ja).split('|'):null);return}
+  if(a.tipo==='par'){par(a,ja?parLe(ja):null);return}
+  let h='';
   if(a.tipo==='vf')h+='<button class="v" data-r="V">Verdadeiro</button><button class="f" data-r="F">Falso</button>';
   else if(a.tipo==='texto')h+='<textarea id="t" placeholder="Escreva aqui"></textarea><button data-t="1">Enviar</button>';
   else (a.opcoes||[]).forEach(o=>h+='<button data-r="'+esc(o)+'">'+esc(o)+'</button>');
-  m.innerHTML=h;
+  m.insertAdjacentHTML('beforeend',h);
   m.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=b.dataset.t?document.getElementById('t').value.trim():b.dataset.r;if(!r)return;
-   aviso('A enviar…');
-   pede({api:'votar',p:ID,id:a.id,r:r}).then(x=>{if(x&&x.ok){votado=a.id;m.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===b));if(b.dataset.t)m.innerHTML='<p class="msg">Resposta registada.</p>';else aviso('Resposta registada. Pode mudar até a pergunta fechar.')}else aviso('A pergunta já fechou.')}).catch(()=>aviso('Não ficou registado. Toque outra vez.',1))});
+   envia(r,()=>{m.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===b));aviso(qz?'Resposta registada.':b.dataset.t?'Resposta registada. Pode mudar e enviar outra vez.':'Resposta registada. Pode mudar até a pergunta fechar.')})});
  }
- function aviso(t,erro){let p=document.getElementById('av');if(!p){p=document.createElement('p');p.id='av';p.className='msg';m.appendChild(p)}p.textContent=t;p.style.color=erro?'#f2a28a':''}
+ // súmula do passo (opção B): título e texto com parágrafos e listas «- »
+ function sumula(s){const k=s?JSON.stringify([s.titulo,s.texto]):'';if(k===sumK)return;sumK=k;
+  if(!s||!(s.titulo||s.texto)){sm.innerHTML='';return}
+  let h='<div class="sl">O que se está a dizer</div>'+(s.titulo?'<h2>'+esc(s.titulo)+'</h2>':'');
+  String(s.texto||'').split(/\n\s*\n/).forEach(bl=>{let ul=[],p=[];
+   const fp=()=>{if(p.length)h+='<p>'+p.map(esc).join('<br>')+'</p>';p=[]},fu=()=>{if(ul.length)h+='<ul>'+ul.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';ul=[]};
+   bl.split('\n').map(x=>x.trim()).filter(x=>x).forEach(l=>{if(/^[-•]\s+/.test(l)){fp();ul.push(l.replace(/^[-•]\s+/,''))}else{fu();p.push(l)}});fp();fu()});
+  sm.innerHTML=h;if(!A||!A.aberta)desenha(A)}
  const espera=(a,b)=>a+Math.random()*(b-a); // espalha os pedidos dos telemóveis no tempo
- function ciclo(){pede({api:'estado'}).then(a=>{const k=a&&a.aberta?a.id:'';if(k!==atual){atual=k;votado=null;desenha(a)}setTimeout(ciclo,espera(4000,6000))}).catch(()=>setTimeout(ciclo,espera(6000,10000)))}
+ // v7: a mesma pergunta reaberta numa ronda nova conta como pergunta nova. O voto já dado pede-se ao servidor só ao
+ // abrir a página e quando o formador continua uma votação (não a cada pergunta nova: 150 pedidos de uma vez)
+ function ciclo(){pede({api:'estado'}).then(a=>{sumula(a&&a.sumula);const k=a&&a.aberta?a.id+'#'+(a.ronda||1):'';if(k!==atual){const primeira=atual===null;atual=k;votado=null;desenha(a);if(k&&(primeira||a.cont))jaVotou(a,k)}setTimeout(ciclo,espera(4000,6000))}).catch(()=>setTimeout(ciclo,espera(6000,10000)))}
+ function jaVotou(a,k){pede({api:'meu',p:ID,id:a.id}).then(x=>{if(atual!==k||!x||x.r==null||x.r==='')return;votado=a.id;
+  if(a.tipo==='par'){desenha(a,x.r);aviso('Já respondeu. Pode mudar e enviar outra vez.');return}
+  if(a.tipo==='multi'||a.tipo==='duelo'||a.tipo==='nuvem'){desenha(a,x.r);const d=dueloLe(x.r);
+   aviso(a.tipo==='duelo'&&d?'Já votou: usou '+d.usadas.join(' e ')+', melhor: '+d.vencedora+'. Pode mudar.':a.tipo==='nuvem'?'Já enviou: '+x.r.split('|').join(', ')+'.':'Já votou: '+x.r.split('|').join(', ')+'. Pode mudar.');return}
+  if(a.tipo==='texto'){const t=document.getElementById('t');if(t&&!t.value)t.value=x.r;aviso('Já respondeu: «'+x.r+'». Pode mudar e enviar outra vez.')}
+  else{const nome=a.tipo==='vf'?(x.r==='V'?'Verdadeiro':x.r==='F'?'Falso':x.r):x.r;m.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.r===x.r));aviso(a.quiz?'Resposta registada.':'Já votou: '+nome+'. Pode mudar.')}}).catch(()=>{})}
  if(SALA){ciclo()}else{m.innerHTML='<p class="msg">Falta a sala neste endereço.<br>Use o código QR que aparece no ecrã da sua sessão.</p>'}
 </script></body></html>
