@@ -23,10 +23,18 @@
  .meus{display:flex;flex-wrap:wrap;gap:8px}.meus span{background:#fff;color:#366c85;border-radius:9999px;padding:6px 14px;font-weight:600}
  #s{background:rgba(0,0,0,.16);border-left:4px solid #ff922e;padding:18px 20px;line-height:1.5;font-size:17px}
  #s:empty{display:none}
+ main.vota #s{display:none} /* pergunta aberta e ainda sem voto: só a pergunta (06/12/2026) */
  #s .sl{font:600 13px "Roboto Condensed",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffc58f}
  #s h2{font:600 23px/1.25 "Roboto Condensed",system-ui,sans-serif;margin:6px 0 10px;color:#fff}
  .qn{font:600 15px "Roboto Condensed",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffc58f;margin-bottom:-4px}
  #m.quiz button.v,#m.quiz button.f{padding:30px 18px;font-size:26px;border-radius:18px}
+ .pe{position:sticky;bottom:0;padding:10px 0 4px;background:#366c85;display:flex;flex-direction:column;gap:8px;z-index:5}.pe .msg:empty{display:none}.pe button.env{background:#ff922e;color:#fff}
+ .gi{background:#fff;color:#1d2b33;border-radius:12px;padding:14px 14px 12px}.gi p{margin:0 0 10px;font-size:16px;line-height:1.35}.gi .lt{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#2b5a70;color:#fff;font:700 14px/26px system-ui;justify-content:center;margin-right:8px;vertical-align:1px}
+ .gi .ch{display:flex;flex-wrap:wrap;gap:8px}.gi button.c{width:auto;background:#fff;color:#2b5a70;border:1.5px solid #2b5a70;padding:7px 12px;font:400 15px "Open Sans",system-ui,sans-serif}.gi button.c.on{background:#2b5a70;color:#fff;outline:0}
+ .ims{display:grid;grid-template-columns:1fr 1fr;gap:10px}.im{position:relative;border:4px solid transparent;border-radius:12px;overflow:hidden;background:#24495b;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.im img{display:block;width:100%;aspect-ratio:1;object-fit:cover;pointer-events:none}
+ .im b{position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#fff;color:#2b5a70;font:700 15px/28px system-ui;text-align:center}.im span{display:none;position:absolute;left:0;right:0;bottom:0;background:#ff922e;color:#fff;text-align:center;font:700 15px "Open Sans",system-ui;padding:6px}
+ .im.on{border-color:#ff922e}.im.on span{display:block}
+ #zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:20}#zoom.on{display:flex}#zoom img{max-width:100%;max-height:100%}
  #s p{margin:0 0 10px}#s ul{margin:0 0 10px;padding-left:22px}#s li{margin:4px 0}
 </style></head>
 <body><header id="cab">Sessão · votações</header><main id="pg" class="so"><div id="m"><p class="msg">À espera da próxima pergunta.<br>Deixe esta página aberta.</p></div><section id="s"></section></main>
@@ -41,10 +49,10 @@
  function pede(p){p.sala=SALA;const q=new URLSearchParams(Object.assign(p,{_:Date.now()}));return fetch(API+'?'+q,{credentials:'omit',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{if(d&&d.erro)throw new Error(d.erro);return d})}
 
  const ID=(()=>{try{let x=localStorage.getItem('pid');if(!x){x=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('pid',x)}return x}catch(e){return 'p'+Math.random().toString(36).slice(2)}})();
- let atual=null,votado=null,A=null,sumK=null;const m=document.getElementById('m'),sm=document.getElementById('s'),pg=document.getElementById('pg');
+ let atual=null,votado=null,A=null,sumK=null,fechou=false;const m=document.getElementById('m'),sm=document.getElementById('s'),pg=document.getElementById('pg');
  function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
  function aviso(t,erro){let p=document.getElementById('av');if(!p){p=document.createElement('p');p.id='av';p.className='msg';m.appendChild(p)}p.textContent=t;p.style.color=erro?'#f2a28a':''}
- function envia(r,ok){aviso('A enviar…');return pede({api:'votar',p:ID,id:A.id,r:r}).then(x=>{if(x&&x.ok){votado=A.id;ok(x)}else if(x&&x.motivo==='tres'){aviso('Já enviou três respostas.')}else if(x&&x.motivo==='max'){aviso('Escolha no máximo '+x.max+'.',1)}else aviso(x&&x.motivo==='fechada'?'A pergunta já fechou.':'Não ficou registado. Toque outra vez.',x&&x.motivo!=='fechada')}).catch(()=>aviso('Não ficou registado. Toque outra vez.',1))}
+ function envia(r,ok){aviso('A enviar…');return pede({api:'votar',p:ID,id:A.id,r:r}).then(x=>{if(x&&x.ok){votado=A.id;ok(x);vis()}else if(x&&x.motivo==='tres'){aviso('Já enviou três respostas.')}else if(x&&x.motivo==='max'){aviso('Escolha no máximo '+x.max+'.',1)}else aviso(x&&x.motivo==='fechada'?'A pergunta já fechou.':'Não ficou registado. Toque outra vez.',x&&x.motivo!=='fechada')}).catch(()=>aviso('Não ficou registado. Toque outra vez.',1))}
 
  // várias escolhas: marca as que se aplicam; a exclusiva (ex.: «Não, nunca») desmarca as outras
  function multi(a,ja){const ops=a.opcoes||[],ex=a.excl!=null?a.excl:-1,mx=+a.max||0;let sel=new Set(ja||[]);
@@ -74,14 +82,39 @@
   m.insertAdjacentHTML('beforeend','<label class="pl" for="p0">'+esc(lb[0])+'</label><input type="text" id="p0" maxlength="120" autocomplete="off"><label class="pl" for="p1">'+esc(lb[1])+'</label><input type="text" id="p1" maxlength="120" autocomplete="off"><button class="env" id="env">Enviar</button>');
   const p0=document.getElementById('p0'),p1=document.getElementById('p1');if(ja){p0.value=ja[0]||'';p1.value=ja[1]||''}
   document.getElementById('env').onclick=()=>{const x=[p0.value.trim(),p1.value.trim()];if(!x[0]||!x[1]){aviso('Responda às duas.',1);return}envia(JSON.stringify(x),()=>aviso('Resposta registada. Pode mudar e enviar outra vez.'))}}
+ // grelha: cada caso com uma das categorias (pode enviar só alguns); botão fixo em baixo
+ function grelha(a,ja){const ops=a.opcoes||[],it=a.itens||[];let sel=ja?ja.slice():it.map(()=>null);
+  m.insertAdjacentHTML('beforeend','<p class="msg" style="text-align:left;font-size:16px">Para cada caso, toque numa categoria.</p>'+it.map((t,i)=>'<div class="gi"><p><span class="lt">'+String.fromCharCode(65+i)+'</span>'+esc(t)+'</p><div class="ch">'+ops.map((o,j)=>'<button class="c" data-i="'+i+'" data-c="'+j+'">'+esc(o)+'</button>').join('')+'</div></div>').join('')+'<div class="pe"><p class="msg" id="av"></p><button class="env" id="env"></button></div>');
+  const pinta=()=>{m.querySelectorAll('button.c').forEach(b=>b.classList.toggle('on',sel[+b.dataset.i]===+b.dataset.c));const n=sel.filter(x=>x!=null).length,e=document.getElementById('env');e.textContent='Enviar ('+n+' de '+it.length+')';e.disabled=!n};
+  m.querySelectorAll('button.c').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=+b.dataset.c;sel[i]=sel[i]===c?null:c;pinta()});
+  document.getElementById('env').onclick=()=>{const n=sel.filter(x=>x!=null).length;envia(sel.map(x=>x==null?'-':x).join(''),()=>aviso(n<it.length?'Resposta registada ('+n+' de '+it.length+'). Pode completar e enviar outra vez.':'Resposta registada. Pode mudar e enviar outra vez.'))};pinta()}
+ function grelhaLe(r,a){const t=String(r||''),n=(a.itens||[]).length;return t.length===n?t.split('').map(c=>c==='-'?null:+c):null}
+ // várias escolhas com imagens: toca-se nas que se acha (ex.: geradas por IA); toque longo abre em grande
+ const IMGBASE=location.origin+'/cel-votacoes/img/';
+ function imagens(a,ja){const ops=a.opcoes||[];let sel=new Set(ja||[]);
+  m.insertAdjacentHTML('beforeend','<p class="msg" style="text-align:left;font-size:16px">Toque nas imagens que acha que foram geradas. Toque outra vez para desmarcar. Toque longo para ver em grande.</p><div class="ims">'+a.imgs.map((s,i)=>'<div class="im" data-i="'+i+'"><img src="'+esc(IMGBASE+s)+'" alt="Imagem '+esc(ops[i])+'"><b>'+esc(ops[i])+'</b><span>✓ Gerada</span></div>').join('')+'</div><div class="pe"><p class="msg" id="av"></p><button class="env" id="env"></button></div>');
+  let z=document.getElementById('zoom');if(!z){z=document.createElement('div');z.id='zoom';z.innerHTML='<img alt="">';document.body.appendChild(z);z.onclick=()=>z.classList.remove('on')}
+  const pinta=()=>{m.querySelectorAll('.im').forEach(e=>e.classList.toggle('on',sel.has(+e.dataset.i)));const e=document.getElementById('env');e.textContent=sel.size?'Enviar · '+sel.size+(sel.size===1?' marcada':' marcadas'):'Marque as que acha geradas';e.disabled=!sel.size};
+  m.querySelectorAll('.im').forEach(e=>{let t=null,longo=false;const i=+e.dataset.i;
+   e.addEventListener('contextmenu',x=>x.preventDefault());
+   e.addEventListener('pointerdown',()=>{longo=false;clearTimeout(t);t=setTimeout(()=>{longo=true;z.querySelector('img').src=IMGBASE+a.imgs[i];z.classList.add('on')},500)});
+   ['pointerup','pointerleave','pointercancel'].forEach(v=>e.addEventListener(v,()=>clearTimeout(t)));
+   e.addEventListener('click',()=>{if(longo){longo=false;return}if(sel.has(i))sel.delete(i);else sel.add(i);pinta()})});
+  document.getElementById('env').onclick=()=>{const l=[...sel].sort((x,y)=>x-y).map(i=>ops[i]);envia(l.join('|'),()=>aviso('Resposta registada: '+l.join(', ')+'. Pode mudar e enviar outra vez.'))};pinta()}
  function parLe(r){try{const l=JSON.parse(r);return Array.isArray(l)?l:null}catch(e){return null}}
  function dueloLe(r){const x=String(r||'').match(/^([^|>]+)\|([^|>]+)>([^|>]+)$/);return x?{usadas:[x[1],x[2]],vencedora:x[3]}:null}
 
- function desenha(a,ja){A=a;
-  if(!a||!a.aberta){m.innerHTML='<p class="msg">'+(votado?'Resposta registada.<br>':'')+(sm.innerHTML?'Sem votação aberta agora.':'À espera da próxima pergunta.<br>Deixe esta página aberta.')+'</p>';pg.classList.toggle('so',!sm.innerHTML);return}
+ // 06/12/2026 (Mariana): com a pergunta aberta e sem voto, só a pergunta; depois de votar, «Resposta registada» e a
+ // súmula por baixo; sem pergunta aberta, só a súmula («Votação fechada» quando a pergunta acabou de fechar)
+ function vis(){pg.classList.toggle('vota',!!(A&&A.aberta&&!votado))}
+ function desenha(a,ja){desenha0(a,ja);vis()}
+ function desenha0(a,ja){A=a;
+  if(!a||!a.aberta){const t=fechou?'Votação fechada.':sm.innerHTML?'':'À espera da próxima pergunta.<br>Deixe esta página aberta.';m.innerHTML=t?'<p class="msg">'+t+'</p>':'';pg.classList.toggle('so',!sm.innerHTML);return}
   pg.classList.remove('so');
   const qz=a.tipo==='vf'&&a.quiz?String(a.quiz).split('/'):null;m.classList.toggle('quiz',!!qz);
   m.innerHTML=(qz?'<div class="qn">Pergunta '+esc(qz[0])+' de '+esc(qz[1])+'</div>':'')+(a.texto?'<div class="q">'+esc(a.texto)+(a.tipo==='nuvem'?'<small>Até três respostas curtas.</small>':'')+'</div>':'');
+  if(a.tipo==='grelha'){grelha(a,ja?grelhaLe(ja,a):null);return}
+  if(a.tipo==='multi'&&a.imgs&&a.imgs.length){const ops=a.opcoes||[];imagens(a,ja?String(ja).split('|').map(x=>ops.indexOf(x)).filter(i=>i>=0):null);return}
   if(a.tipo==='multi'){const ops=a.opcoes||[];multi(a,ja?String(ja).split('|').map(x=>ops.indexOf(x)).filter(i=>i>=0):null);return}
   if(a.tipo==='duelo'){duelo(a,ja?dueloLe(ja):null);return}
   if(a.tipo==='nuvem'){nuvem(a,ja?String(ja).split('|'):null);return}
@@ -105,9 +138,9 @@
  const espera=(a,b)=>a+Math.random()*(b-a); // espalha os pedidos dos telemóveis no tempo
  // v7: a mesma pergunta reaberta numa ronda nova conta como pergunta nova. O voto já dado pede-se ao servidor só ao
  // abrir a página e quando o formador continua uma votação (não a cada pergunta nova: 150 pedidos de uma vez)
- function ciclo(){pede({api:'estado'}).then(a=>{sumula(a&&a.sumula);const k=a&&a.aberta?a.id+'#'+(a.ronda||1):'';if(k!==atual){const primeira=atual===null;atual=k;votado=null;desenha(a);if(k&&(primeira||a.cont))jaVotou(a,k)}setTimeout(ciclo,espera(4000,6000))}).catch(()=>setTimeout(ciclo,espera(6000,10000)))}
- function jaVotou(a,k){pede({api:'meu',p:ID,id:a.id}).then(x=>{if(atual!==k||!x||x.r==null||x.r==='')return;votado=a.id;
-  if(a.tipo==='par'){desenha(a,x.r);aviso('Já respondeu. Pode mudar e enviar outra vez.');return}
+ function ciclo(){pede({api:'estado'}).then(a=>{sumula(a&&a.sumula);const k=a&&a.aberta?a.id+'#'+(a.ronda||1):'';if(k!==atual){const primeira=atual===null;fechou=!k&&!!atual;atual=k;votado=null;desenha(a);if(k&&(primeira||a.cont))jaVotou(a,k)}setTimeout(ciclo,espera(4000,6000))}).catch(()=>setTimeout(ciclo,espera(6000,10000)))}
+ function jaVotou(a,k){pede({api:'meu',p:ID,id:a.id}).then(x=>{if(atual!==k||!x||x.r==null||x.r==='')return;votado=a.id;vis();
+  if(a.tipo==='par'||a.tipo==='grelha'){desenha(a,x.r);aviso('Já respondeu. Pode mudar e enviar outra vez.');return}
   if(a.tipo==='multi'||a.tipo==='duelo'||a.tipo==='nuvem'){desenha(a,x.r);const d=dueloLe(x.r);
    aviso(a.tipo==='duelo'&&d?'Já votou: usou '+d.usadas.join(' e ')+', melhor: '+d.vencedora+'. Pode mudar.':a.tipo==='nuvem'?'Já enviou: '+x.r.split('|').join(', ')+'.':'Já votou: '+x.r.split('|').join(', ')+'. Pode mudar.');return}
   if(a.tipo==='texto'){const t=document.getElementById('t');if(t&&!t.value)t.value=x.r;aviso('Já respondeu: «'+x.r+'». Pode mudar e enviar outra vez.')}
