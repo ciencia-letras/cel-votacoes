@@ -160,7 +160,7 @@
   if(j>=0){fim=resto.slice(j).replace(/^\{\/perfil\}[ \t]*\n?/,'');resto=resto.slice(0,j)}
   const pt=resto.split(/^###[ \t]+(.+)$/m),nm=[];for(let n=1;n<pt.length;n+=2)nm.push(pt[n].trim());const v=perfilGuardado(),ok=nm.includes(v)?v:(nm.includes(pad)?pad:'');
   h+='<div class="pfs"><label class="pfl">'+esc(rot)+'<select class="pfsel" onchange="escolhePerfil(this)"><option value="">Escolha o seu perfil</option>'
-   +(pad&&nm.includes(pad)?[pad].concat(nm.filter(x=>x!==pad)):nm).map(x=>'<option value="'+esc(x)+'"'+(x===ok?' selected':'')+'>'+esc(x)+(x===pad?' · o mesmo que o formador':'')+'</option>').join('')+'</select></label><p class="pz"'+(ok?' hidden':'')+'>Escolha o seu perfil para ver só o que é seu.</p>';
+   +(pad&&nm.includes(pad)?[pad].concat(nm.filter(x=>x!==pad)):nm).map(x=>'<option value="'+esc(x)+'"'+(x===ok?' selected':'')+'>'+esc(x)+(x===pad?' · o exemplo da sessão':'')+'</option>').join('')+'</select></label><p class="pz"'+(ok?' hidden':'')+'>Escolha o seu perfil para ver só o que é seu.</p>';
   for(let n=1;n<pt.length;n+=2){const x=pt[n].trim();h+='<div class="pf" data-p="'+esc(x)+'"'+(x===ok?'':' hidden')+'>'+bloco(pt[n+1])+'</div>'}
   return h+'</div>'+bloco(fim)}
  function copiaPedido(b){const t=PEDS[+b.dataset.i];if(t==null)return;const r=b.textContent,ok=()=>{b.textContent='Copiado';b.classList.add('ok');setTimeout(()=>{b.textContent=r;b.classList.remove('ok')},1500)};
